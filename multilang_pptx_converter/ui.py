@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -18,6 +19,9 @@ from .dictionary import parse_dictionary_text
 from .errors import PptxProcessingError
 from .processor import process_pptx
 from .translator import OpenAICompatibleTranslator, build_translator_settings
+
+
+LOGGER = logging.getLogger(__name__)
 
 
 def _parse_json_object(raw: str, label: str) -> dict[str, Any]:
@@ -60,6 +64,14 @@ def _run_processing(
         high_extra_body=high_extra,
     )
     translator = OpenAICompatibleTranslator(settings)
+    LOGGER.info(
+        "UI process start input=%s mode=%s model=%s base_url=%s dictionary_entries=%s",
+        input_file,
+        mode,
+        model.strip(),
+        base_url.strip() or DEFAULT_BASE_URL,
+        len(dictionary_entries),
+    )
 
     input_path = Path(input_file)
     temp_dir = Path(tempfile.mkdtemp(prefix="multilang_pptx_"))
@@ -73,6 +85,7 @@ def _run_processing(
         mode=selected_mode,
         dictionary_entries=dictionary_entries,
     )
+    LOGGER.info("UI process success output=%s", result)
     return str(result)
 
 
@@ -121,8 +134,10 @@ def create_app() -> gr.Blocks:
                 output = _run_processing(*args)
                 return output, f"Success: wrote {output}"
             except PptxProcessingError as exc:
+                LOGGER.error("UI process failed: %s", exc)
                 return None, f"Error: {exc}"
             except Exception as exc:  # pragma: no cover - defensive fallback
+                LOGGER.exception("UI process failed with unexpected error")
                 return None, f"Unexpected error: {exc}"
 
         run_button.click(

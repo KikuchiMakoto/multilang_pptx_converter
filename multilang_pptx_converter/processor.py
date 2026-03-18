@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 
 from pptx import Presentation
@@ -9,6 +10,9 @@ from .dictionary import DictionaryEntry, apply_readings_to_source
 from .errors import MissingJABlockError, PptxProcessingError, TranslationApiError
 from .notes_parser import parse_language_blocks, serialize_language_blocks
 from .translator import OpenAICompatibleTranslator
+
+
+LOGGER = logging.getLogger(__name__)
 
 
 def build_output_path(input_path: Path, suffix: str = DEFAULT_SUFFIX) -> Path:
@@ -22,14 +26,17 @@ def process_pptx(
     mode: GenerationMode,
     dictionary_entries: list[DictionaryEntry],
 ) -> Path:
+    LOGGER.info("Loading PPTX input=%s", input_path)
     if not input_path.exists():
         raise PptxProcessingError(f"Input file does not exist: {input_path}")
     if input_path.suffix.lower() != ".pptx":
         raise PptxProcessingError("Input file must be a .pptx file.")
 
     presentation = Presentation(str(input_path))
+    LOGGER.info("Slide count=%s", len(presentation.slides))
 
     for slide_index, slide in enumerate(presentation.slides, start=1):
+        LOGGER.info("Processing slide=%s", slide_index)
         if not slide.has_notes_slide:
             raise MissingJABlockError(
                 f"Missing JP block on slide {slide_index}: speaker notes are empty."
@@ -38,11 +45,19 @@ def process_pptx(
         text_frame = slide.notes_slide.notes_text_frame
         note_text = text_frame.text or ""
         blocks, order = parse_language_blocks(note_text)
+        LOGGER.debug("Slide=%s parsed tags=%s", slide_index, order)
 
         jp_text = blocks.get("JP", "").strip()
         ja_fallback_text = blocks.get("JA", "").strip()
         source_jp_text = jp_text or ja_fallback_text
         source_tag = "JP" if jp_text else "JA"
+        LOGGER.info(
+            "Slide=%s source_tag=%s source_len=%s has_en_ref=%s",
+            slide_index,
+            source_tag,
+            len(source_jp_text),
+            bool(blocks.get("EN", "").strip()),
+        )
         if not source_jp_text:
             raise MissingJABlockError(f"Missing JP block on slide {slide_index}.")
 
@@ -54,6 +69,7 @@ def process_pptx(
 
         for target in TARGET_LANGUAGES:
             try:
+                LOGGER.info("Slide=%s translating target=%s", slide_index, target.tag)
                 translated = translator.translate_jp_to_target(
                     original_jp=source_jp_text,
                     jp_for_prompt=jp_for_prompt,
@@ -68,6 +84,12 @@ def process_pptx(
                 ) from exc
 
             blocks[target.tag] = translated
+            LOGGER.debug(
+                "Slide=%s target=%s translated_len=%s",
+                slide_index,
+                target.tag,
+                len(translated),
+            )
             if target.tag not in order:
                 order.append(target.tag)
 
@@ -81,4 +103,5 @@ def process_pptx(
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     presentation.save(str(output_path))
+    LOGGER.info("Saved output=%s", output_path)
     return output_path

@@ -44,6 +44,12 @@ Process a PPTX file:
 uv run multilang-pptx process --input "./input.pptx" --model "unsloth/Qwen3.5-2B-Instruct"
 ```
 
+Verbose console logs:
+
+```bash
+uv run multilang-pptx --log-level DEBUG process --input "./input.pptx" --model "unsloth/Qwen3.5-2B-Instruct"
+```
+
 High precision mode:
 
 ```bash

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import logging
 from typing import Any
 
 from openai import OpenAI
@@ -13,6 +14,9 @@ from .config import (
     TargetLanguage,
 )
 from .errors import TranslationApiError
+
+
+LOGGER = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -41,6 +45,14 @@ class OpenAICompatibleTranslator:
         extra_body = self._settings.normal_extra_body
         if mode == GenerationMode.HIGH:
             extra_body = self._settings.high_extra_body
+
+        LOGGER.debug(
+            "API request target=%s mode=%s en_ref=%s jp_ref=%s",
+            target.tag,
+            mode.value,
+            bool(en_reference),
+            bool(jp_reference),
+        )
 
         prompt_parts = [
             "Translate the following Japanese speaker script into "
@@ -81,6 +93,9 @@ class OpenAICompatibleTranslator:
                 extra_body=extra_body,
             )
         except OpenAIError as exc:
+            LOGGER.exception(
+                "API request failed target=%s mode=%s", target.tag, mode.value
+            )
             raise TranslationApiError(
                 "Translation API request failed. "
                 f"Target={target.locale}. "
@@ -94,6 +109,11 @@ class OpenAICompatibleTranslator:
                 f"Empty translation response received for target {target.locale}."
             )
 
+        LOGGER.debug(
+            "API response target=%s output_len=%s",
+            target.tag,
+            len(content.strip()),
+        )
         return content.strip()
 
     def translate_ja_to_target(

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +18,17 @@ from .errors import PptxProcessingError
 from .processor import build_output_path, process_pptx
 from .translator import OpenAICompatibleTranslator, build_translator_settings
 from .ui import launch_app
+
+
+LOGGER = logging.getLogger(__name__)
+
+
+def _configure_logging(level_name: str) -> None:
+    level = getattr(logging, level_name.upper(), logging.INFO)
+    logging.basicConfig(
+        level=level,
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    )
 
 
 def _parse_json_object(raw: str, label: str) -> dict[str, Any]:
@@ -42,6 +54,12 @@ def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="multilang-pptx",
         description="Multilingual PPTX speaker-note augmentation via OpenAI-compatible APIs.",
+    )
+    parser.add_argument(
+        "--log-level",
+        choices=["DEBUG", "INFO", "WARNING", "ERROR"],
+        default="INFO",
+        help="Console log level",
     )
 
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -85,8 +103,16 @@ def _build_parser() -> argparse.ArgumentParser:
 def run_cli(argv: list[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
+    _configure_logging(args.log_level)
+    LOGGER.info("Command=%s", args.command)
 
     if args.command == "ui":
+        LOGGER.info(
+            "Launching UI host=%s port=%s share=%s",
+            args.host,
+            args.port,
+            args.share,
+        )
         launch_app(host=args.host, port=args.port, share=args.share)
         return 0
 
@@ -94,9 +120,23 @@ def run_cli(argv: list[str] | None = None) -> int:
     output_path = Path(args.output) if args.output else build_output_path(input_path, args.suffix)
     dictionary_text = _read_dictionary_text(args.dictionary_file)
     dictionary_entries = parse_dictionary_text(dictionary_text)
+    LOGGER.info(
+        "Starting process input=%s output=%s mode=%s model=%s base_url=%s dictionary_entries=%s",
+        input_path,
+        output_path,
+        args.mode,
+        args.model,
+        args.base_url,
+        len(dictionary_entries),
+    )
 
     normal_extra = _parse_json_object(args.extra_body_normal_json, "extra-body-normal-json")
     high_extra = _parse_json_object(args.extra_body_high_json, "extra-body-high-json")
+    LOGGER.debug(
+        "Extra body keys normal=%s high=%s",
+        sorted(normal_extra.keys()),
+        sorted(high_extra.keys()),
+    )
 
     settings = build_translator_settings(
         model=args.model,
@@ -114,5 +154,6 @@ def run_cli(argv: list[str] | None = None) -> int:
         mode=GenerationMode(args.mode),
         dictionary_entries=dictionary_entries,
     )
+    LOGGER.info("Completed process output=%s", result)
     print(f"Wrote output: {result}")
     return 0
