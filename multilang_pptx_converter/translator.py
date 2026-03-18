@@ -18,6 +18,35 @@ from .errors import TranslationApiError
 
 LOGGER = logging.getLogger(__name__)
 
+TRANSLATION_SYSTEM_PROMPT = """# Identity
+You are an expert translator for narrated PPT speaker notes.
+
+# Priority
+Accuracy and fidelity are more important than creativity.
+
+# Core rules
+1) Translate from Japanese into the requested target locale only.
+2) Preserve meaning completely: no omission, no addition, no speculation.
+3) Keep speaker-note style: natural spoken phrasing suitable for narration.
+4) Preserve line breaks and paragraph boundaries whenever possible.
+5) Preserve numbers, units, dates, currencies, symbols, URLs, emails, file paths,
+   model names, product names, and code-like tokens exactly unless locale requires
+   a standard written form.
+6) Use EN/JP reference text only as terminology/style hints. Never copy long spans
+   verbatim from references unless exact term preservation is required.
+7) If source text is ambiguous, choose the most literal safe interpretation and avoid
+   stylistic invention.
+8) Return only final translated text. No headings, no notes, no markdown, no quotes,
+   no explanations.
+
+# Quality gate (silent)
+Before finalizing, internally verify:
+- every source sentence is reflected
+- terminology is consistent across lines
+- punctuation and brackets are balanced
+- output is fully in target language (except preserved terms/tokens)
+"""
+
 
 @dataclass(frozen=True)
 class TranslatorSettings:
@@ -55,13 +84,19 @@ class OpenAICompatibleTranslator:
         )
 
         prompt_parts = [
-            "Translate the following Japanese speaker script into "
-            f"{target.label} ({target.locale}). Keep speaker-note style and preserve line breaks where natural.",
-            "Return translation text only in the target language.",
-            "Original JP script:\n"
-            f"{original_jp}",
-            "JP script with reading hints (term(reading)):\n"
-            f"{jp_for_prompt}",
+            "<task>",
+            "Translate Japanese PPT speaker notes to the target locale.",
+            "</task>",
+            "<target>",
+            f"language={target.label}",
+            f"locale={target.locale}",
+            "</target>",
+            "<source_jp>",
+            original_jp,
+            "</source_jp>",
+            "<source_with_reading_hints>",
+            jp_for_prompt,
+            "</source_with_reading_hints>",
         ]
 
         if en_reference or jp_reference:
@@ -74,6 +109,8 @@ class OpenAICompatibleTranslator:
                 reference_lines.append(f"JP reference:\n{jp_reference}")
             prompt_parts.append("\n\n".join(reference_lines))
 
+        prompt_parts.append("Output translation text only.")
+
         prompt = "\n\n".join(prompt_parts)
 
         try:
@@ -82,10 +119,7 @@ class OpenAICompatibleTranslator:
                 messages=[
                     {
                         "role": "system",
-                        "content": (
-                            "You are a professional translation assistant for PPT speaker notes. "
-                            "Output only final translation text with no explanations."
-                        ),
+                        "content": TRANSLATION_SYSTEM_PROMPT,
                     },
                     {"role": "user", "content": prompt},
                 ],
