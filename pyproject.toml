@@ -1,0 +1,24 @@
+[project]
+name = "multilang-pptx-converter"
+version = "0.1.0"
+description = "Multilingual PPTX speaker-note augmentation using LM Studio"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "gradio>=5.23.3",
+    "openai>=1.68.2",
+    "python-pptx>=1.0.2",
+]
+
+[project.scripts]
+multilang-pptx = "main:main"
+
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["multilang_pptx_converter"]
+
+[tool.uv]
+package = true
