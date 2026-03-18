@@ -16,6 +16,7 @@ This project augments PPTX speaker notes with multilingual script blocks using a
 - Existing `[JP][JP]` is treated as the primary source block (not duplicate reference context).
 - Normalizes saved source notes to `[JP][JP]` and updates/creates target language blocks:
   - `EN-GB`, `ZH-Hans`, `ES`, `IT`, `FR`, `KO`, `DE`, `RU`, `PT`
+- Empty non-JP blocks (for example `[EN][EN]` with no body) are removed before translation and then regenerated from JP.
 - Supports two generation modes:
   - `normal`: Instruct (`thinking_enable=false`)
   - `high`: Thinking/Reasoning (`thinking_enable=true`)

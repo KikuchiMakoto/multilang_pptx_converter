@@ -67,6 +67,22 @@ def process_pptx(
         if source_tag != "JP":
             jp_reference = jp_text
 
+        removed_empty_tags: list[str] = []
+        for tag in list(blocks.keys()):
+            if tag in {"JP", "JA"}:
+                continue
+            if blocks[tag].strip():
+                continue
+            removed_empty_tags.append(tag)
+            blocks.pop(tag, None)
+            order = [existing_tag for existing_tag in order if existing_tag != tag]
+        if removed_empty_tags:
+            LOGGER.info(
+                "Slide=%s removed empty non-JP tags=%s",
+                slide_index,
+                ",".join(removed_empty_tags),
+            )
+
         for target in TARGET_LANGUAGES:
             try:
                 LOGGER.info("Slide=%s translating target=%s", slide_index, target.tag)
