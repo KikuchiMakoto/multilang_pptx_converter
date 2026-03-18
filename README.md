@@ -11,6 +11,7 @@ This project augments PPTX speaker notes with multilingual script blocks using a
   - `[ZH][ZH] ...`
   - Block text continues until the next language tag or end of note.
 - Requires a non-empty JA block on every slide. Missing JA raises an error with the slide number.
+- If `[EN][EN]` and/or `[JP][JP]` blocks already exist, they are used as optional reference-only context (terminology/style hints) during translation.
 - Preserves the JA block and updates/creates target language blocks:
   - `EN-GB`, `ZH-Hans`, `ES`, `IT`, `FR`, `KO`, `DE`, `RU`, `PT`
 - Supports two generation modes:
@@ -112,4 +113,4 @@ Kyou wa seihin A no anzen kinou ni tsuite setsumei shimasu.
 Today I will explain the safety features of Product A.
 ```
 
-When processing, JA remains unchanged and target blocks are updated or appended.
+When processing, JA remains unchanged and target blocks are updated or appended. Existing EN/JP blocks (if present) are treated as reference context only.

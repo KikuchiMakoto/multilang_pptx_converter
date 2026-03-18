@@ -44,12 +44,16 @@ def process_pptx(
             raise MissingJABlockError(f"Missing JA block on slide {slide_index}.")
 
         ja_for_prompt = apply_readings_to_source(ja_text, dictionary_entries)
+        en_reference = blocks.get("EN", "").strip()
+        jp_reference = blocks.get("JP", "").strip()
 
         for target in TARGET_LANGUAGES:
             try:
                 translated = translator.translate_ja_to_target(
                     original_ja=ja_text,
                     ja_for_prompt=ja_for_prompt,
+                    en_reference=en_reference,
+                    jp_reference=jp_reference,
                     target=target,
                     mode=mode,
                 )

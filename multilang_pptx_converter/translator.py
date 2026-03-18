@@ -33,6 +33,8 @@ class OpenAICompatibleTranslator:
         self,
         original_ja: str,
         ja_for_prompt: str,
+        en_reference: str,
+        jp_reference: str,
         target: TargetLanguage,
         mode: GenerationMode,
     ) -> str:
@@ -40,15 +42,27 @@ class OpenAICompatibleTranslator:
         if mode == GenerationMode.HIGH:
             extra_body = self._settings.high_extra_body
 
-        prompt = (
+        prompt_parts = [
             "Translate the following Japanese speaker script into "
-            f"{target.label} ({target.locale}). Keep speaker-note style, preserve line breaks "
-            "where natural, and return translation text only.\n\n"
+            f"{target.label} ({target.locale}). Keep speaker-note style and preserve line breaks where natural.",
+            "Return translation text only in the target language.",
             "Original JA script:\n"
-            f"{original_ja}\n\n"
+            f"{original_ja}",
             "JA script with reading hints (term(reading)):\n"
-            f"{ja_for_prompt}"
-        )
+            f"{ja_for_prompt}",
+        ]
+
+        if en_reference or jp_reference:
+            reference_lines = [
+                "Reference context (for terminology/style hints only; do not copy verbatim):"
+            ]
+            if en_reference:
+                reference_lines.append(f"EN reference:\n{en_reference}")
+            if jp_reference:
+                reference_lines.append(f"JP reference:\n{jp_reference}")
+            prompt_parts.append("\n\n".join(reference_lines))
+
+        prompt = "\n\n".join(prompt_parts)
 
         try:
             response = self._client.chat.completions.create(
