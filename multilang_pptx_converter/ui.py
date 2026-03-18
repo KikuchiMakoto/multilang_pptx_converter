@@ -83,7 +83,7 @@ def create_app() -> gr.Blocks:
     with gr.Blocks(title="Multilingual PPTX Note Augmenter") as app:
         gr.Markdown("# Multilingual PPTX Note Augmenter")
         gr.Markdown(
-            "Upload a PPTX with [JP][JP] source blocks in speaker notes (or legacy [JA][JA] as fallback), then generate target language blocks."
+            "Upload a PPTX with [JP][JP] source blocks in speaker notes, then generate target language blocks."
         )
 
         input_file = gr.File(label="Input PPTX", file_types=[".pptx"], type="filepath")

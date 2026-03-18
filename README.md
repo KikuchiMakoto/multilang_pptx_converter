@@ -7,11 +7,11 @@ This project augments PPTX speaker notes with multilingual script blocks using a
 - Reads source script from each slide's speaker notes.
 - Parses language blocks in this format:
   - `[JP][JP] ...` (primary source tag)
-  - `[JA][JA] ...` (backward-compatible fallback if `[JP][JP]` is absent)
+  - Fallback: wrapped pairs like `[JP] ... [JP]`, `[EN] ... [EN]` when start markers are not present
   - `[EN][EN] ...`
   - `[ZH][ZH] ...`
   - Block text continues until the next language tag or end of note.
-- Requires a non-empty JP source block on every slide (`[JA][JA]` is accepted only as fallback when JP is missing). Missing JP raises an error with the slide number.
+- Requires a non-empty JP source block on every slide. Missing JP raises an error with the slide number.
 - Existing `[EN][EN]` is used as optional reference-only context (terminology/style hints) during translation.
 - Existing `[JP][JP]` is treated as the primary source block (not duplicate reference context).
 - Normalizes saved source notes to `[JP][JP]` and updates/creates target language blocks:
