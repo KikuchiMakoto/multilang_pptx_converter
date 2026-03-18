@@ -83,7 +83,7 @@ def create_app() -> gr.Blocks:
     with gr.Blocks(title="Multilingual PPTX Note Augmenter") as app:
         gr.Markdown("# Multilingual PPTX Note Augmenter")
         gr.Markdown(
-            "Upload a PPTX with [JA][JA] blocks in speaker notes, then generate target language blocks."
+            "Upload a PPTX with [JP][JP] source blocks in speaker notes (or legacy [JA][JA] as fallback), then generate target language blocks."
         )
 
         input_file = gr.File(label="Input PPTX", file_types=[".pptx"], type="filepath")
@@ -97,7 +97,7 @@ def create_app() -> gr.Blocks:
         )
         suffix = gr.Textbox(label="Output Suffix", value=DEFAULT_SUFFIX)
         dictionary_text = gr.Textbox(
-            label="JA Reading Dictionary (term=reading per line)",
+            label="JP Reading Dictionary (term=reading per line)",
             lines=8,
             placeholder="proper_noun=proh-per nah-oon\ntech_term=tehk turm",
         )

@@ -29,10 +29,10 @@ class OpenAICompatibleTranslator:
         self._settings = settings
         self._client = OpenAI(base_url=settings.base_url, api_key=settings.api_key)
 
-    def translate_ja_to_target(
+    def translate_jp_to_target(
         self,
-        original_ja: str,
-        ja_for_prompt: str,
+        original_jp: str,
+        jp_for_prompt: str,
         en_reference: str,
         jp_reference: str,
         target: TargetLanguage,
@@ -46,10 +46,10 @@ class OpenAICompatibleTranslator:
             "Translate the following Japanese speaker script into "
             f"{target.label} ({target.locale}). Keep speaker-note style and preserve line breaks where natural.",
             "Return translation text only in the target language.",
-            "Original JA script:\n"
-            f"{original_ja}",
-            "JA script with reading hints (term(reading)):\n"
-            f"{ja_for_prompt}",
+            "Original JP script:\n"
+            f"{original_jp}",
+            "JP script with reading hints (term(reading)):\n"
+            f"{jp_for_prompt}",
         ]
 
         if en_reference or jp_reference:
@@ -95,6 +95,24 @@ class OpenAICompatibleTranslator:
             )
 
         return content.strip()
+
+    def translate_ja_to_target(
+        self,
+        original_ja: str,
+        ja_for_prompt: str,
+        en_reference: str,
+        jp_reference: str,
+        target: TargetLanguage,
+        mode: GenerationMode,
+    ) -> str:
+        return self.translate_jp_to_target(
+            original_jp=original_ja,
+            jp_for_prompt=ja_for_prompt,
+            en_reference=en_reference,
+            jp_reference=jp_reference,
+            target=target,
+            mode=mode,
+        )
 
 
 def build_translator_settings(

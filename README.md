@@ -6,19 +6,21 @@ This project augments PPTX speaker notes with multilingual script blocks using a
 
 - Reads source script from each slide's speaker notes.
 - Parses language blocks in this format:
-  - `[JA][JA] ...`
+  - `[JP][JP] ...` (primary source tag)
+  - `[JA][JA] ...` (backward-compatible fallback if `[JP][JP]` is absent)
   - `[EN][EN] ...`
   - `[ZH][ZH] ...`
   - Block text continues until the next language tag or end of note.
-- Requires a non-empty JA block on every slide. Missing JA raises an error with the slide number.
-- If `[EN][EN]` and/or `[JP][JP]` blocks already exist, they are used as optional reference-only context (terminology/style hints) during translation.
-- Preserves the JA block and updates/creates target language blocks:
+- Requires a non-empty JP source block on every slide (`[JA][JA]` is accepted only as fallback when JP is missing). Missing JP raises an error with the slide number.
+- Existing `[EN][EN]` is used as optional reference-only context (terminology/style hints) during translation.
+- Existing `[JP][JP]` is treated as the primary source block (not duplicate reference context).
+- Normalizes saved source notes to `[JP][JP]` and updates/creates target language blocks:
   - `EN-GB`, `ZH-Hans`, `ES`, `IT`, `FR`, `KO`, `DE`, `RU`, `PT`
 - Supports two generation modes:
   - `normal`: Instruct (`thinking_enable=false`)
   - `high`: Thinking/Reasoning (`thinking_enable=true`)
 - Supports configurable `extra_body` JSON per mode for provider compatibility.
-- Supports JA reading dictionary preprocessing (`term=reading`), applied only to translation input context.
+- Supports JP reading dictionary preprocessing (`term=reading`), applied only to translation input context.
 - Saves output with a suffix (default `_multilang`): `file_multilang.pptx`.
 
 ## Setup (uv)
@@ -89,7 +91,7 @@ UI fields include:
 - Model, base URL, API key
 - Precision mode (`normal` or `high`)
 - Output suffix
-- JA reading dictionary text (`term=reading` per line)
+- JP reading dictionary text (`term=reading` per line)
 - Extra body JSON for normal/high modes
 
 ## Dictionary format
@@ -101,16 +103,16 @@ proper_noun=proh-per nah-oon
 tech_term=tehk turm
 ```
 
-These readings are injected only into translation prompt context (for model guidance), not into the saved JA block.
+These readings are injected only into translation prompt context (for model guidance), not into the saved JP block.
 
 ## Notes format example
 
 ```text
-[JA][JA]
+[JP][JP]
 Kyou wa seihin A no anzen kinou ni tsuite setsumei shimasu.
 
 [EN][EN]
 Today I will explain the safety features of Product A.
 ```
 
-When processing, JA remains unchanged and target blocks are updated or appended. Existing EN/JP blocks (if present) are treated as reference context only.
+When processing, source text is normalized to `[JP][JP]` and target blocks are updated or appended. Existing EN blocks (and JP when not used as source) are treated as reference context only.

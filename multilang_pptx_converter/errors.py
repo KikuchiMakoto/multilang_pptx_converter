@@ -3,11 +3,11 @@ class PptxProcessingError(Exception):
 
 
 class MissingJABlockError(PptxProcessingError):
-    """Raised when a slide has no JA block in notes."""
+    """Raised when a slide has no JP source block in notes."""
 
 
 class DictionaryFormatError(PptxProcessingError):
-    """Raised when the JA dictionary format is invalid."""
+    """Raised when the JP reading dictionary format is invalid."""
 
 
 class TranslationApiError(PptxProcessingError):

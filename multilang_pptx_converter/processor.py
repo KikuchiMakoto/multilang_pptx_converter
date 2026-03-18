@@ -32,26 +32,31 @@ def process_pptx(
     for slide_index, slide in enumerate(presentation.slides, start=1):
         if not slide.has_notes_slide:
             raise MissingJABlockError(
-                f"Missing JA block on slide {slide_index}: speaker notes are empty."
+                f"Missing JP block on slide {slide_index}: speaker notes are empty."
             )
 
         text_frame = slide.notes_slide.notes_text_frame
         note_text = text_frame.text or ""
         blocks, order = parse_language_blocks(note_text)
 
-        ja_text = blocks.get("JA", "").strip()
-        if not ja_text:
-            raise MissingJABlockError(f"Missing JA block on slide {slide_index}.")
+        jp_text = blocks.get("JP", "").strip()
+        ja_fallback_text = blocks.get("JA", "").strip()
+        source_jp_text = jp_text or ja_fallback_text
+        source_tag = "JP" if jp_text else "JA"
+        if not source_jp_text:
+            raise MissingJABlockError(f"Missing JP block on slide {slide_index}.")
 
-        ja_for_prompt = apply_readings_to_source(ja_text, dictionary_entries)
+        jp_for_prompt = apply_readings_to_source(source_jp_text, dictionary_entries)
         en_reference = blocks.get("EN", "").strip()
-        jp_reference = blocks.get("JP", "").strip()
+        jp_reference = ""
+        if source_tag != "JP":
+            jp_reference = jp_text
 
         for target in TARGET_LANGUAGES:
             try:
-                translated = translator.translate_ja_to_target(
-                    original_ja=ja_text,
-                    ja_for_prompt=ja_for_prompt,
+                translated = translator.translate_jp_to_target(
+                    original_jp=source_jp_text,
+                    jp_for_prompt=jp_for_prompt,
                     en_reference=en_reference,
                     jp_reference=jp_reference,
                     target=target,
@@ -66,9 +71,11 @@ def process_pptx(
             if target.tag not in order:
                 order.append(target.tag)
 
-        blocks["JA"] = ja_text
-        if "JA" not in order:
-            order.insert(0, "JA")
+        blocks["JP"] = source_jp_text
+        order = [tag for tag in order if tag != "JA"]
+        blocks.pop("JA", None)
+        if "JP" not in order:
+            order.insert(0, "JP")
 
         text_frame.text = serialize_language_blocks(blocks, order)
 
