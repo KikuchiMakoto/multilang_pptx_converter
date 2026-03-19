@@ -49,5 +49,5 @@ def serialize_language_blocks(blocks: dict[str, str], order: list[str]) -> str:
     chunks: list[str] = []
     for tag in final_order:
         body = blocks[tag].strip()
-        chunks.append(f"[{tag}][{tag}]\n{body}")
+        chunks.append(f"[{tag}]\n{body}\n[{tag}]")
     return "\n\n".join(chunks).strip() + "\n"
